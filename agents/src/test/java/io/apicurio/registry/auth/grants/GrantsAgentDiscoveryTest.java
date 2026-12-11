@@ -29,6 +29,7 @@ import static io.restassured.RestAssured.given;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.empty;
+import static org.hamcrest.Matchers.equalTo;
 
 /**
  * Agent discovery with per-resource grants enabled: an agent appears in {@code /.well-known/agents}
@@ -179,6 +180,21 @@ public class GrantsAgentDiscoveryTest extends AbstractResourceTestBase {
     void anonymousCallerWithoutGrantsDoesNotDiscoverPublicAgents() {
         assertThat(wellKnownAgents(given()), empty());
         assertThat(ardSearch(given()), empty());
+    }
+
+    /** The signature status of an Agent Card version needs read access to its artifact, like the card. */
+    @Test
+    void signatureStatusNeedsReadAccessToTheArtifact() {
+        String path = "/.well-known/agents/" + OPEN_GROUP + "/public-agent/signature";
+        atRoot(as("bob")).get(path).then().statusCode(200)
+                .body("groupId", equalTo(OPEN_GROUP))
+                .body("artifactId", equalTo("public-agent"))
+                .body("version", equalTo("1"));
+        atRoot(as("carol")).get(path).then().statusCode(403);
+        atRoot(as("bob")).get("/.well-known/agents/" + LOCKED_GROUP + "/public-agent/signature").then()
+                .statusCode(403);
+        as("bob").get("/registry/v3/well-known/agents/" + LOCKED_GROUP + "/public-agent/signature").then()
+                .statusCode(403);
     }
 
     @Test

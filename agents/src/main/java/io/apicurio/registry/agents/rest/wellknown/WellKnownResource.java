@@ -1,6 +1,7 @@
 package io.apicurio.registry.agents.rest.wellknown;
 
 import io.apicurio.registry.rest.v3.beans.AgentCard;
+import io.apicurio.registry.rest.v3.beans.AgentCardSignatureStatus;
 import io.apicurio.registry.rest.v3.beans.AgentSearchResults;
 import io.apicurio.registry.rest.v3.beans.AiCatalog;
 import io.apicurio.registry.rest.v3.beans.ArdAgentsResponse;
@@ -74,6 +75,23 @@ public interface WellKnownResource {
     @Path("/agents/{groupId}/{artifactId}")
     @Produces(MediaType.APPLICATION_JSON)
     Response getRegisteredAgentCard(
+            @PathParam("groupId") String groupId,
+            @PathParam("artifactId") String artifactId,
+            @QueryParam("version") String version);
+
+    /**
+     * Returns the signature status of a registered Agent Card version: the signers whose signatures verify
+     * now, and the receipt recorded when its signatures were verified at publish.
+     *
+     * @param groupId the group ID of the agent card artifact
+     * @param artifactId the artifact ID of the agent card
+     * @param version optional version or version expression (defaults to latest)
+     * @return the signature status
+     */
+    @GET
+    @Path("/agents/{groupId}/{artifactId}/signature")
+    @Produces(MediaType.APPLICATION_JSON)
+    AgentCardSignatureStatus getAgentCardSignatureStatus(
             @PathParam("groupId") String groupId,
             @PathParam("artifactId") String artifactId,
             @QueryParam("version") String version);

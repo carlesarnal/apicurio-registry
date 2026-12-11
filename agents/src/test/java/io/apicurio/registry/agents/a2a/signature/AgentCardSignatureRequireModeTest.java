@@ -20,6 +20,7 @@ import static io.apicurio.registry.agents.a2a.signature.SignedCardRequests.artif
 import static io.apicurio.registry.agents.a2a.signature.SignedCardRequests.card;
 import static io.apicurio.registry.agents.a2a.signature.SignedCardRequests.createCard;
 import static io.apicurio.registry.agents.a2a.signature.SignedCardRequests.createVersion;
+import static io.apicurio.registry.agents.a2a.signature.SignedCardRequests.discovery;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.equalTo;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -98,6 +99,10 @@ public class AgentCardSignatureRequireModeTest extends AbstractResourceTestBase 
         String group = TestUtils.generateGroupId();
         String signed = TestCardSigner.sign(card("skill-" + UUID.randomUUID()), TRUSTED, "EdDSA");
         v2Create(group, "v2-valid", signed).then().statusCode(200).body("type", equalTo("AGENT_CARD"));
+        // The receipt is recorded whatever API published the version.
+        discovery().get("/.well-known/agents/{g}/{a}/signature", group, "v2-valid").then().statusCode(200)
+                .body("publishVerification.signers.kid", contains(TRUSTED.getKeyId()))
+                .body("publishVerification.signers.algorithm", contains("EdDSA"));
 
         String tampered = signed.replace("Weather Agent", "Evil Agent");
         Response response = v2Create(group, "v2-tampered", tampered);
@@ -108,6 +113,22 @@ public class AgentCardSignatureRequireModeTest extends AbstractResourceTestBase 
         assertFalse(response.asString().contains(signatureValue));
         assertFalse(response.asString().contains(TRUSTED.toJson(JsonWebKey.OutputControlLevel.PUBLIC_ONLY)));
         assertFalse(response.asString().contains("\"keys\""));
+    }
+
+    @Test
+    void ccompatRegistrationOfASignedCardRecordsAReceipt() {
+        String subject = "ccompat-" + UUID.randomUUID();
+        String body = new ObjectMapper().createObjectNode()
+                .put("schema", TestCardSigner.sign(card("skill-" + UUID.randomUUID()), TRUSTED, "EdDSA")).toString();
+
+        RestAssured.given().contentType(ContentType.JSON).body(body)
+                .post("/ccompat/v7/subjects/{s}/versions", subject).then().statusCode(200);
+
+        discovery().get("/.well-known/agents/{g}/{a}/signature", "default", subject).then().statusCode(200)
+                .body("publishVerification.groupId", equalTo("default"))
+                .body("publishVerification.artifactId", equalTo(subject))
+                .body("publishVerification.signers.signer",
+                        contains(JwksStub.url(REQUIRE_JWKS) + "#" + TRUSTED.getKeyId()));
     }
 
     /** The Confluent-compatible API infers AGENT_CARD from the content, so the policy applies there too. */

@@ -7,6 +7,7 @@ import io.apicurio.registry.logging.Logged;
 import io.apicurio.registry.metrics.health.liveness.ResponseErrorLivenessCheck;
 import io.apicurio.registry.metrics.health.readiness.ResponseTimeoutReadinessCheck;
 import io.apicurio.registry.rest.v3.beans.AgentCard;
+import io.apicurio.registry.rest.v3.beans.AgentCardSignatureStatus;
 import io.apicurio.registry.rest.v3.beans.AgentSearchResults;
 import io.apicurio.registry.rest.v3.beans.AiCatalog;
 import io.apicurio.registry.rest.v3.beans.ArdAgentsResponse;
@@ -61,6 +62,13 @@ public class WellKnownResourceImpl implements WellKnownResource {
     @Authorized(style = AuthorizedStyle.GroupAndArtifact, level = AuthorizedLevel.Read)
     public Response getRegisteredAgentCard(String groupId, String artifactId, String version) {
         return agentCardDiscovery.getRegisteredAgentCard(groupId, artifactId, version);
+    }
+
+    @Override
+    @Authorized(style = AuthorizedStyle.GroupAndArtifact, level = AuthorizedLevel.Read)
+    public AgentCardSignatureStatus getAgentCardSignatureStatus(String groupId, String artifactId,
+            String version) {
+        return agentCardDiscovery.getSignatureStatus(groupId, artifactId, version);
     }
 
     @Override

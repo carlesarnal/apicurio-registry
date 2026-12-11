@@ -12,6 +12,8 @@ import java.util.UUID;
 import static io.apicurio.registry.agents.a2a.signature.SignatureVerificationProfiles.OFF_JWKS;
 import static io.apicurio.registry.agents.a2a.signature.SignedCardRequests.card;
 import static io.apicurio.registry.agents.a2a.signature.SignedCardRequests.createCard;
+import static io.apicurio.registry.agents.a2a.signature.SignedCardRequests.discovery;
+import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
@@ -36,5 +38,8 @@ public class AgentCardSignatureOffModeTest extends AbstractResourceTestBase {
                 false).then().statusCode(200);
 
         assertEquals(0, JwksStub.get().requestCount(OFF_JWKS));
+        // Nothing was verified at publish, so nothing was recorded.
+        discovery().get("/.well-known/agents/{g}/{a}/signature", group, "signed").then().statusCode(200)
+                .body("publishVerification", nullValue());
     }
 }

@@ -2,6 +2,7 @@ package io.apicurio.registry.agents.rest.wellknown;
 
 import io.apicurio.registry.rest.v3.WellResource;
 import io.apicurio.registry.rest.v3.beans.AgentCard;
+import io.apicurio.registry.rest.v3.beans.AgentCardSignatureStatus;
 import io.apicurio.registry.rest.v3.beans.AgentSearchResults;
 import io.apicurio.registry.rest.v3.beans.AiCatalog;
 import io.apicurio.registry.rest.v3.beans.ArdAgentsResponse;
@@ -53,6 +54,11 @@ public class V3WellKnownResource implements WellResource {
     @Override
     public Response getRegisteredAgentCard(String groupId, String artifactId, String version) {
         return delegate.getRegisteredAgentCard(groupId, artifactId, version);
+    }
+
+    @Override
+    public AgentCardSignatureStatus getAgentCardSignatureStatus(String groupId, String artifactId, String version) {
+        return delegate.getAgentCardSignatureStatus(groupId, artifactId, version);
     }
 
     @Override

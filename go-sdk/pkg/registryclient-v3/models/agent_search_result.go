@@ -25,6 +25,8 @@ type AgentSearchResult struct {
 	name *string
 	// The owner property
 	owner *string
+	// **Experimental.** The receipt this registry recorded when it verified the signatures of an Agent Card version as it was published. It is immutable: neither labels nor metadata updates change it, and it still shows who signed the version, and when that was verified, after a key is rotated, removed or expires. It attests what the registry verified at that time for these coordinates, not who uploaded the version: a card signed for other coordinates and published here would verify too. Absent when no signature verified at publish, or the version was published before receipts were recorded or by an import.
+	publishVerification AgentCardPublishVerificationable
 	// The skills property
 	skills []string
 	// The supportedInterfaces property
@@ -152,6 +154,16 @@ func (m *AgentSearchResult) GetFieldDeserializers() map[string]func(i878a80d2330
 		}
 		return nil
 	}
+	res["publishVerification"] = func(n i878a80d2330e89d26896388a3f487eef27b0a0e6c010c493bf80be1452208f91.ParseNode) error {
+		val, err := n.GetObjectValue(CreateAgentCardPublishVerificationFromDiscriminatorValue)
+		if err != nil {
+			return err
+		}
+		if val != nil {
+			m.SetPublishVerification(val.(AgentCardPublishVerificationable))
+		}
+		return nil
+	}
 	res["skills"] = func(n i878a80d2330e89d26896388a3f487eef27b0a0e6c010c493bf80be1452208f91.ParseNode) error {
 		val, err := n.GetCollectionOfPrimitiveValues("string")
 		if err != nil {
@@ -231,6 +243,12 @@ func (m *AgentSearchResult) GetOwner() *string {
 	return m.owner
 }
 
+// GetPublishVerification gets the publishVerification property value. **Experimental.** The receipt this registry recorded when it verified the signatures of an Agent Card version as it was published. It is immutable: neither labels nor metadata updates change it, and it still shows who signed the version, and when that was verified, after a key is rotated, removed or expires. It attests what the registry verified at that time for these coordinates, not who uploaded the version: a card signed for other coordinates and published here would verify too. Absent when no signature verified at publish, or the version was published before receipts were recorded or by an import.
+// returns a AgentCardPublishVerificationable when successful
+func (m *AgentSearchResult) GetPublishVerification() AgentCardPublishVerificationable {
+	return m.publishVerification
+}
+
 // GetSkills gets the skills property value. The skills property
 // returns a []string when successful
 func (m *AgentSearchResult) GetSkills() []string {
@@ -295,6 +313,12 @@ func (m *AgentSearchResult) Serialize(writer i878a80d2330e89d26896388a3f487eef27
 	}
 	{
 		err := writer.WriteStringValue("owner", m.GetOwner())
+		if err != nil {
+			return err
+		}
+	}
+	{
+		err := writer.WriteObjectValue("publishVerification", m.GetPublishVerification())
 		if err != nil {
 			return err
 		}
@@ -378,6 +402,11 @@ func (m *AgentSearchResult) SetOwner(value *string) {
 	m.owner = value
 }
 
+// SetPublishVerification sets the publishVerification property value. **Experimental.** The receipt this registry recorded when it verified the signatures of an Agent Card version as it was published. It is immutable: neither labels nor metadata updates change it, and it still shows who signed the version, and when that was verified, after a key is rotated, removed or expires. It attests what the registry verified at that time for these coordinates, not who uploaded the version: a card signed for other coordinates and published here would verify too. Absent when no signature verified at publish, or the version was published before receipts were recorded or by an import.
+func (m *AgentSearchResult) SetPublishVerification(value AgentCardPublishVerificationable) {
+	m.publishVerification = value
+}
+
 // SetSkills sets the skills property value. The skills property
 func (m *AgentSearchResult) SetSkills(value []string) {
 	m.skills = value
@@ -408,6 +437,7 @@ type AgentSearchResultable interface {
 	GetGroupId() *string
 	GetName() *string
 	GetOwner() *string
+	GetPublishVerification() AgentCardPublishVerificationable
 	GetSkills() []string
 	GetSupportedInterfaces() []AgentInterfaceable
 	GetVerifiedSigners() []string
@@ -419,6 +449,7 @@ type AgentSearchResultable interface {
 	SetGroupId(value *string)
 	SetName(value *string)
 	SetOwner(value *string)
+	SetPublishVerification(value AgentCardPublishVerificationable)
 	SetSkills(value []string)
 	SetSupportedInterfaces(value []AgentInterfaceable)
 	SetVerifiedSigners(value []string)

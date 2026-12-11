@@ -71,6 +71,12 @@ func (m *AgentsItemWithArtifactItemRequestBuilder) Get(ctx context.Context, requ
 	return res.([]byte), nil
 }
 
+// Signature get the signature status of a registered agent card.
+// returns a *AgentsItemItemSignatureRequestBuilder when successful
+func (m *AgentsItemWithArtifactItemRequestBuilder) Signature() *AgentsItemItemSignatureRequestBuilder {
+	return NewAgentsItemItemSignatureRequestBuilderInternal(m.BaseRequestBuilder.PathParameters, m.BaseRequestBuilder.RequestAdapter)
+}
+
 // ToGetRequestInformation get registered agent card
 // returns a *RequestInformation when successful
 func (m *AgentsItemWithArtifactItemRequestBuilder) ToGetRequestInformation(ctx context.Context, requestConfiguration *AgentsItemWithArtifactItemRequestBuilderGetRequestConfiguration) (*i2ae4187f7daee263371cb1c977df639813ab50ffa529013b7437480d1ec0158f.RequestInformation, error) {

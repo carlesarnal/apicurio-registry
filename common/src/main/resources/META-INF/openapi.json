@@ -7060,6 +7060,69 @@
         }
       ]
     },
+    "/well-known/agents/{groupId}/{artifactId}/signature": {
+      "summary": "Get the signature status of a registered agent card.",
+      "get": {
+        "tags": [
+          "WellKnown"
+        ],
+        "parameters": [
+          {
+            "name": "version",
+            "description": "The version, or a version expression. Defaults to the latest version.",
+            "schema": {
+              "type": "string"
+            },
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentCardSignatureStatus"
+                }
+              }
+            },
+            "description": "The signature status of the Agent Card version."
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        },
+        "operationId": "getAgentCardSignatureStatus",
+        "summary": "Get agent card signature status",
+        "description": "**Experimental.** Returns who signs an Agent Card version now (`verifiedSigners`, computed against the keys trusted at the time of the request) and the receipt recorded when its signatures were verified at publish (`publishVerification`), which does not change when keys rotate or expire."
+      },
+      "parameters": [
+        {
+          "name": "groupId",
+          "schema": {
+            "type": "string"
+          },
+          "in": "path",
+          "required": true
+        },
+        {
+          "name": "artifactId",
+          "schema": {
+            "type": "string"
+          },
+          "in": "path",
+          "required": true
+        }
+      ]
+    },
     "/well-known/mcp-tools": {
       "summary": "Search MCP tools.",
       "get": {
@@ -11247,6 +11310,118 @@
             "items": {
               "type": "string"
             }
+          },
+          "publishVerification": {
+            "$ref": "#/components/schemas/AgentCardPublishVerification"
+          }
+        }
+      },
+      "AgentCardVerifiedSigner": {
+        "description": "**Experimental.** A signer whose signature verified.",
+        "required": [
+          "signer",
+          "keySet",
+          "kid"
+        ],
+        "type": "object",
+        "properties": {
+          "signer": {
+            "description": "The signer, `<key set URL>#<kid>`, in the form `verifiedSigners` and `signedBy` use.",
+            "type": "string"
+          },
+          "keySet": {
+            "description": "The URL of the key set the verifying key came from, without fragment: a configured JSON Web Key Set URL or a `jku`.",
+            "type": "string"
+          },
+          "kid": {
+            "description": "The `kid` of the verifying key.",
+            "type": "string"
+          },
+          "algorithm": {
+            "description": "The JWS algorithm of the signature.",
+            "type": "string"
+          }
+        }
+      },
+      "AgentCardPublishVerification": {
+        "description": "**Experimental.** The receipt this registry recorded when it verified the signatures of an Agent Card version as it was published. It is immutable: neither labels nor metadata updates change it, and it still shows who signed the version, and when that was verified, after a key is rotated, removed or expires. It attests what the registry verified at that time for these coordinates, not who uploaded the version: a card signed for other coordinates and published here would verify too. Absent when no signature verified at publish, or the version was published before receipts were recorded or by an import.",
+        "required": [
+          "verifiedOn",
+          "groupId",
+          "artifactId",
+          "version",
+          "globalId",
+          "signers"
+        ],
+        "type": "object",
+        "properties": {
+          "verifiedOn": {
+            "format": "date-time",
+            "description": "When the signatures were verified.",
+            "type": "string"
+          },
+          "groupId": {
+            "description": "The group the version was published in.",
+            "type": "string"
+          },
+          "artifactId": {
+            "description": "The artifact the version was published in.",
+            "type": "string"
+          },
+          "version": {
+            "description": "The version the signatures were verified for.",
+            "type": "string"
+          },
+          "globalId": {
+            "format": "int64",
+            "description": "The global id of the version.",
+            "type": "integer"
+          },
+          "contentSha256": {
+            "description": "The SHA-256 of the content that was verified, in hexadecimal.",
+            "type": "string"
+          },
+          "signers": {
+            "description": "The signers whose signatures verified.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentCardVerifiedSigner"
+            }
+          }
+        }
+      },
+      "AgentCardSignatureStatus": {
+        "description": "**Experimental.** The signature status of one Agent Card version: who signs it now, and what was verified when it was published.",
+        "required": [
+          "groupId",
+          "artifactId",
+          "version",
+          "globalId"
+        ],
+        "type": "object",
+        "properties": {
+          "groupId": {
+            "type": "string"
+          },
+          "artifactId": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "globalId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "verifiedSigners": {
+            "description": "The signers, `<key set URL>#<kid>`, of the version's signatures that verify now against the keys this registry trusts. Absent when the registry has no trusted keys configured.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "publishVerification": {
+            "$ref": "#/components/schemas/AgentCardPublishVerification"
           }
         }
       },

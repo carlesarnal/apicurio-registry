@@ -45,6 +45,7 @@ a|Endpoints:
 
 * `/.well-known/agents`
 * `/.well-known/agents/\{groupId}/\{artifactId}`
+* `/.well-known/agents/\{groupId}/\{artifactId}/signature` (experimental)
 
 Capabilities:
 
@@ -971,12 +972,25 @@ Whatever the path a card took, its signatures are always verified when it is rea
 
 *Signers in discovery*
 
-Whether a signature verifies is computed when the Agent Card is read, from its content and the keys trusted at that moment; nothing is stored. Labels and metadata therefore cannot add or remove a verified signer.
+Whether a signature verifies is computed when the Agent Card is read, from its content and the keys trusted at that moment. Labels and metadata therefore cannot add or remove a verified signer.
 
 * In `/.well-known/agents` results, `verifiedSigners` lists the signer, `<key set URL>#<kid>`, of each signature that verifies. It is absent when no trusted keys are configured.
 * `/.well-known/agents?signedBy=<key set URL>#<kid>` returns only the Agent Cards with a signature that verifies now with that key set's key. URL-encode the value, in particular the `#` as `%23`. A bare `kid` is rejected with `400 Bad Request`, because it could name keys of different key sets. The candidates are found through what each signature claims, its `kid` and, when it names one, its `jku`, and every candidate is then verified.
 
 NOTE: The claimed `kid` of each signature, and its `jku` when it names one, are indexed when an Agent Card version is written. When you upgrade an existing SQL database (PostgreSQL, MySQL, SQL Server or H2) to this version of {registry}, the database upgrade re-indexes the latest published version of every Agent Card once, so Agent Cards stored before the upgrade are found by `signedBy`. The re-index reads and parses each Agent Card's content once, which adds time to the upgrade in proportion to the number of Agent Cards; other artifact types are not read. KafkaSQL applies the same upgrade to a restored snapshot and indexes every Agent Card it replays from its journal, and GitOps and KubernetesOps storage index every Agent Card they load.
+
+*Publish receipts*
+
+When an Agent Card version is published and at least one of its signatures verifies, {registry} records a receipt with the version: the signer (`<key set URL>#<kid>`) and algorithm of each signature that verified, when they were verified, the group, artifact, version and global ID the version was published as, and the SHA-256 of its content. Receipts are recorded only when `apicurio.a2a.signature-verification.mode` is not `off` and trusted keys are configured, whatever API published the version (v3, v2, the Confluent-compatible API, or agent inventory synchronization). Draft versions get a receipt when they are published. Dry runs record nothing, and neither does data import.
+
+A receipt is not a label: no label or metadata update can create, change or remove it, and it is only deleted with its version. It answers a different question from `verifiedSigners`. `verifiedSigners` says which trusted keys verify the card now, so it becomes empty when a key is rotated out, removed or, for short-lived keys, expires. The receipt says what {registry} verified when the version was published, and does not change afterwards.
+
+* In `/.well-known/agents` results, `publishVerification` holds the receipt of the latest version, when there is one.
+* `/.well-known/agents/\{groupId}/\{artifactId}/signature?version=<version>` (or `/apis/registry/v3/well-known/agents/...`) returns, for one version (the latest by default), its `verifiedSigners` now and its `publishVerification`. It requires read access to the artifact.
+
+A receipt records what was verified, not who uploaded the version. A signature covers the Agent Card content only, not the group and artifact it is published under: a card signed by a trusted publisher verifies just the same if someone else publishes it under other coordinates, or publishes an older signed card again. The receipt records the coordinates the card was verified for, so that such a replay can be noticed, and access control on who can write to a group or artifact remains what decides who can publish there. {registry} does not compare the card's `name` or interface URLs with the artifact's coordinates, because there is no defined mapping between them.
+
+A version published before receipts were recorded, or while the mode was `off`, has no receipt. The receipt is recorded just after the version is stored; if it cannot be recorded, a warning is logged and the version is kept without one. A missing receipt therefore does not mean the version is unsigned.
 
 .Example: trust one publisher and require signed Agent Cards
 [source,properties]

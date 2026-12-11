@@ -383,7 +383,8 @@ public class AiCatalogDiscovery {
 
     private AiCatalogCandidate buildAgentCandidate(SearchedArtifactDto artifact, String baseUrl,
             String publisherDomain) {
-        String rawContent = readLatestRawContent(artifact);
+        StoredArtifactVersionDto stored = readLatest(artifact);
+        String rawContent = stored == null ? null : stored.getContent().content();
         JsonNode root = parseContent(artifact, rawContent);
         String displayName = textOrDefault(root, "name", artifact.getName());
         String version = textOrDefault(root, "version", null);
@@ -403,7 +404,8 @@ public class AiCatalogDiscovery {
                 .tags(formatTags(artifact.getLabels()))
                 .representativeQueries(representativeQueries)
                 .build();
-        return new AiCatalogCandidate(entry, artifact.getLabels(), artifact, root, rawContent);
+        return new AiCatalogCandidate(entry, artifact.getLabels(), artifact, root, rawContent,
+                stored == null ? null : stored.getGlobalId());
     }
 
     private AiCatalogCandidate buildToolCandidate(SearchedArtifactDto artifact, String baseUrl,
@@ -424,7 +426,7 @@ public class AiCatalogDiscovery {
                 .updatedAt(formatUpdatedAt(artifact))
                 .tags(formatTags(artifact.getLabels()))
                 .build();
-        return new AiCatalogCandidate(entry, artifact.getLabels(), artifact, root, null);
+        return new AiCatalogCandidate(entry, artifact.getLabels(), artifact, root, null, null);
     }
 
     /**
@@ -500,20 +502,20 @@ public class AiCatalogDiscovery {
      * {@code .path(...)} lookups without null-checking.
      */
     JsonNode readLatestContent(SearchedArtifactDto artifact) {
-        return parseContent(artifact, readLatestRawContent(artifact));
+        StoredArtifactVersionDto stored = readLatest(artifact);
+        return parseContent(artifact, stored == null ? null : stored.getContent().content());
     }
 
     /**
-     * @return the latest version's content as stored, or {@code null} if it could not be read
+     * @return the latest version as stored, or {@code null} if it could not be read
      */
-    private String readLatestRawContent(SearchedArtifactDto artifact) {
+    private StoredArtifactVersionDto readLatest(SearchedArtifactDto artifact) {
         try {
             GA ga = new GA(artifact.getGroupId(), artifact.getArtifactId());
             GAV gav = VersionExpressionParser.parse(ga, "branch=latest",
                     (g, branchId) -> storage.getBranchTip(g, branchId, RetrievalBehavior.SKIP_DISABLED_LATEST));
-            StoredArtifactVersionDto stored = storage.getArtifactVersionContent(
-                    gav.getRawGroupIdWithNull(), gav.getRawArtifactId(), gav.getRawVersionId());
-            return stored.getContent().content();
+            return storage.getArtifactVersionContent(gav.getRawGroupIdWithNull(), gav.getRawArtifactId(),
+                    gav.getRawVersionId());
         } catch (Exception e) {
             log.warn("Failed to read content for {}/{}: {}",
                     artifact.getGroupId(), artifact.getArtifactId(), e.getMessage());
@@ -812,14 +814,17 @@ public class AiCatalogDiscovery {
         final JsonNode content;
         /** The latest version's content as stored, for Agent Cards only; {@code null} if unread. */
         final String rawContent;
+        /** The latest version's global id, for Agent Cards only; {@code null} if unread. */
+        final Long globalId;
 
         private AiCatalogCandidate(AiCatalogEntry entry, Map<String, String> labels,
-                SearchedArtifactDto artifact, JsonNode content, String rawContent) {
+                SearchedArtifactDto artifact, JsonNode content, String rawContent, Long globalId) {
             this.entry = entry;
             this.labels = labels;
             this.artifact = artifact;
             this.content = content;
             this.rawContent = rawContent;
+            this.globalId = globalId;
         }
     }
 }

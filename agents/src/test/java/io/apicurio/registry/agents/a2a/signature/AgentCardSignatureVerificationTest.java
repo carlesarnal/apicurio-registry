@@ -11,6 +11,7 @@ import io.quarkus.test.junit.TestProfile;
 import io.restassured.RestAssured;
 import io.restassured.response.Response;
 import jakarta.inject.Inject;
+import org.apache.commons.codec.digest.DigestUtils;
 import org.eclipse.microprofile.config.ConfigProvider;
 import org.jose4j.jwk.JsonWebKey;
 import org.jose4j.jwk.PublicJsonWebKey;
@@ -19,6 +20,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -37,6 +39,7 @@ import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -92,6 +95,20 @@ public class AgentCardSignatureVerificationTest extends AbstractResourceTestBase
         return JwksStub.url(VERIFY_JWKS) + "#" + key.getKeyId();
     }
 
+    private static Response signatureStatus(String group, String artifactId) {
+        return signatureStatus(group, artifactId, null);
+    }
+
+    private static Response signatureStatus(String group, String artifactId, String version) {
+        var request = discovery();
+        if (version != null) {
+            request = request.queryParam("version", version);
+        }
+        Response response = request.get("/.well-known/agents/{g}/{a}/signature", group, artifactId);
+        response.then().statusCode(200);
+        return response;
+    }
+
     @Test
     void unsignedCardIsAcceptedAndHasNoVerifiedSigner() {
         String group = TestUtils.generateGroupId();
@@ -99,7 +116,10 @@ public class AgentCardSignatureVerificationTest extends AbstractResourceTestBase
 
         createCard(group, "unsigned", card(skill), false).then().statusCode(200);
 
-        search(skill, null).then().body("count", equalTo(1)).body("agents[0].verifiedSigners", empty());
+        search(skill, null).then().body("count", equalTo(1)).body("agents[0].verifiedSigners", empty())
+                .body("agents[0].publishVerification", nullValue());
+        signatureStatus(group, "unsigned").then().body("verifiedSigners", empty())
+                .body("publishVerification", nullValue());
     }
 
     @Test
@@ -113,6 +133,51 @@ public class AgentCardSignatureVerificationTest extends AbstractResourceTestBase
                 .body("agents[0].verifiedSigners", contains(signer(trusted)));
         search(skill, signer(trusted)).then().body("count", equalTo(1))
                 .body("agents[0].artifactId", equalTo("signed"));
+    }
+
+    /**
+     * Publishing a card whose signature verifies records a receipt with the version: who signed, with which
+     * algorithm, when it was verified, and the coordinates and content it was verified for.
+     */
+    @Test
+    void verifiedSignatureRecordsAPublishReceipt() {
+        String group = TestUtils.generateGroupId();
+        String skill = skill();
+        String signed = TestCardSigner.sign(card(skill), trusted, "ES256");
+        long before = System.currentTimeMillis();
+
+        createCard(group, "receipt", signed, false).then().statusCode(200);
+
+        Response status = signatureStatus(group, "receipt");
+        status.then().body("groupId", equalTo(group)).body("artifactId", equalTo("receipt"))
+                .body("version", equalTo("1")).body("verifiedSigners", contains(signer(trusted)))
+                .body("publishVerification.groupId", equalTo(group))
+                .body("publishVerification.artifactId", equalTo("receipt"))
+                .body("publishVerification.version", equalTo("1"))
+                .body("publishVerification.contentSha256", equalTo(DigestUtils.sha256Hex(signed)))
+                .body("publishVerification.signers.signer", contains(signer(trusted)))
+                .body("publishVerification.signers.keySet", contains(JwksStub.url(VERIFY_JWKS)))
+                .body("publishVerification.signers.kid", contains(trusted.getKeyId()))
+                .body("publishVerification.signers.algorithm", contains("ES256"));
+        assertEquals(status.jsonPath().getLong("globalId"), status.jsonPath().getLong("publishVerification.globalId"));
+        long verifiedOn = Instant.parse(status.jsonPath().getString("publishVerification.verifiedOn")).toEpochMilli();
+        assertTrue(verifiedOn >= before - 1000 && verifiedOn <= System.currentTimeMillis() + 1000,
+                "verifiedOn " + verifiedOn);
+        search(skill, null).then().body("agents[0].publishVerification.signers.signer", contains(signer(trusted)));
+    }
+
+    /** A signed draft has no receipt; publishing it records one. */
+    @Test
+    void draftGetsAReceiptWhenItIsPublished() {
+        String group = TestUtils.generateGroupId();
+        createCard(group, "draft", TestCardSigner.sign(card(skill()), trusted, "ES256"), false, true).then()
+                .statusCode(200);
+        signatureStatus(group, "draft", "1").then().body("publishVerification", nullValue());
+
+        publishDraft(group, "draft", "1").then().statusCode(204);
+
+        signatureStatus(group, "draft", "1").then()
+                .body("publishVerification.signers.signer", contains(signer(trusted)));
     }
 
     @Test
@@ -274,6 +339,9 @@ public class AgentCardSignatureVerificationTest extends AbstractResourceTestBase
             search(skill, null).then().body("count", equalTo(1)).body("agents[0].verifiedSigners", empty());
             search(skill, signer(removable)).then().body("count", equalTo(0));
         });
+        // What was verified at publish does not change when the key goes away.
+        signatureStatus(group, "removable").then().body("verifiedSigners", empty())
+                .body("publishVerification.signers.signer", contains(signer(removable)));
     }
 
     @Test
@@ -286,13 +354,15 @@ public class AgentCardSignatureVerificationTest extends AbstractResourceTestBase
                 .statusCode(200);
 
         Map<String, String> forged = Map.of("signedBy", trusted.getKeyId(), "verifiedSigners", trusted.getKeyId(),
-                "apicurio.a2a.signer", trusted.getKeyId());
+                "apicurio.a2a.signer", trusted.getKeyId(), AgentCardPublishReceipt.TYPE, "{\"signers\":[]}");
         setLabels(group, "unsigned", forged);
         setLabels(group, "signed", Map.of("verifiedSigners", "", "signedBy", "nobody"));
 
-        search(unsignedSkill, null).then().body("agents[0].verifiedSigners", empty());
+        search(unsignedSkill, null).then().body("agents[0].verifiedSigners", empty())
+                .body("agents[0].publishVerification", nullValue());
         search(unsignedSkill, signer(trusted)).then().body("count", equalTo(0));
-        search(signedSkill, null).then().body("agents[0].verifiedSigners", contains(signer(trusted)));
+        search(signedSkill, null).then().body("agents[0].verifiedSigners", contains(signer(trusted)))
+                .body("agents[0].publishVerification.signers.signer", contains(signer(trusted)));
         search(signedSkill, signer(trusted)).then().body("count", equalTo(1));
     }
 

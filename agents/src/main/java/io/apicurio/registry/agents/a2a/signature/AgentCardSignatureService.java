@@ -15,9 +15,10 @@ import java.util.Set;
 /**
  * Verifies Agent Card signatures against the trusted keys of {@link TrustedKeyService}.
  * <p>
- * Nothing is stored: which keys signed a card is computed when it is read, from its content and the
- * current keys, so labels and metadata cannot create or remove a verified signer, and a key removed
- * from the trusted key sets stops counting once the key set is fetched again. Results for discovery are
+ * Which keys sign a card now is computed when it is read, from its content and the current keys, so
+ * labels and metadata cannot create or remove a verified signer, and a key removed from the trusted key
+ * sets stops counting once the key set is fetched again. What was verified at publish is recorded
+ * separately, by {@link AgentCardSignatureReceiptDecorator}. Results for discovery are
  * cached by content digest, in a bounded cache, and
  * computed again when the epoch of the trusted keys has changed.
  * </p>

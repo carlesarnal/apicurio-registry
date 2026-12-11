@@ -4,6 +4,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.apicurio.registry.agents.a2a.A2AConfig;
 import io.apicurio.registry.agents.a2a.RegistryAgentCardBuilder;
+import io.apicurio.registry.agents.a2a.signature.AgentCardPublishReceipt;
+import io.apicurio.registry.agents.a2a.signature.AgentCardSignatureReceiptDecorator;
 import io.apicurio.registry.agents.a2a.signature.AgentCardSignatureService;
 import io.apicurio.registry.agents.content.extract.AgentCardStructuredContentExtractor;
 import io.apicurio.registry.agents.signature.SignerIdentity;
@@ -14,6 +16,9 @@ import io.apicurio.registry.model.GAV;
 import io.apicurio.registry.model.GroupId;
 import io.apicurio.registry.model.VersionExpressionParser;
 import io.apicurio.registry.rest.v3.beans.AgentCapabilities;
+import io.apicurio.registry.rest.v3.beans.AgentCardPublishVerification;
+import io.apicurio.registry.rest.v3.beans.AgentCardSignatureStatus;
+import io.apicurio.registry.rest.v3.beans.AgentCardVerifiedSigner;
 import io.apicurio.registry.rest.v3.beans.AgentCard;
 import io.apicurio.registry.rest.v3.beans.AgentInterface;
 import io.apicurio.registry.rest.v3.beans.AgentSearchResult;
@@ -34,6 +39,7 @@ import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.core.Response;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -191,7 +197,8 @@ public class AgentCardDiscovery implements AgentSearchHandler {
         List<AgentSearchResult> agents = new ArrayList<>();
         for (AiCatalogDiscovery.AiCatalogCandidate candidate : matched.subList(safeOffset, toIndex)) {
             checkpoint.run();
-            agents.add(convertToAgentSearchResult(candidate.artifact, candidate.content, candidate.rawContent));
+            agents.add(convertToAgentSearchResult(candidate.artifact, candidate.content, candidate.rawContent,
+                    candidate.globalId));
         }
 
         return AgentSearchResults.builder()
@@ -319,7 +326,7 @@ public class AgentCardDiscovery implements AgentSearchHandler {
      * version content to extract skills and capabilities.
      */
     private AgentSearchResult convertToAgentSearchResult(SearchedArtifactDto artifact, JsonNode root,
-            String rawContent) {
+            String rawContent, Long globalId) {
         List<String> skills = new ArrayList<>(extractAgentCardSkillIds(root));
         List<AgentInterface> supportedInterfaces = new ArrayList<>();
         JsonNode interfacesNode = root.path("supportedInterfaces");
@@ -351,12 +358,65 @@ public class AgentCardDiscovery implements AgentSearchHandler {
                         .pushNotifications(pushNotifications)
                         .build())
                 .verifiedSigners(signatureService.verifiedSigners(rawContent))
+                .publishVerification(globalId == null ? null : publishVerification(globalId))
+                .build();
+    }
+
+    /**
+     * Who signs an Agent Card version now, and what was verified when it was published.
+     */
+    public AgentCardSignatureStatus getSignatureStatus(String groupId, String artifactId, String version) {
+        if (!a2aConfig.isEnabled()) {
+            throw new NotFoundException("A2A support is disabled");
+        }
+        GA ga = new GA(new GroupId(groupId).getRawGroupIdWithNull(), artifactId);
+        try {
+            String versionExpression = StringUtil.isEmpty(version) ? "branch=latest" : version;
+            GAV gav = VersionExpressionParser.parse(ga, versionExpression,
+                    (g, branchId) -> storage.getBranchTip(g, branchId, RetrievalBehavior.SKIP_DISABLED_LATEST));
+            ArtifactVersionMetaDataDto metadata = storage.getArtifactVersionMetaData(
+                    gav.getRawGroupIdWithNull(), gav.getRawArtifactId(), gav.getRawVersionId());
+            if (!ArtifactType.AGENT_CARD.equals(metadata.getArtifactType())) {
+                throw new NotFoundException("Artifact is not an Agent Card");
+            }
+            StoredArtifactVersionDto stored = storage.getArtifactVersionContent(metadata.getGlobalId());
+            return AgentCardSignatureStatus.builder()
+                    .groupId(new GroupId(metadata.getGroupId()).getRawGroupIdWithDefaultString())
+                    .artifactId(metadata.getArtifactId())
+                    .version(metadata.getVersion())
+                    .globalId(metadata.getGlobalId())
+                    .verifiedSigners(signatureService.verifiedSigners(stored.getContent().content()))
+                    .publishVerification(publishVerification(metadata.getGlobalId()))
+                    .build();
+        } catch (ArtifactNotFoundException | VersionNotFoundException e) {
+            throw new NotFoundException("Agent Card not found: " + groupId + "/" + artifactId);
+        }
+    }
+
+    private AgentCardPublishVerification publishVerification(long globalId) {
+        AgentCardPublishReceipt receipt = AgentCardSignatureReceiptDecorator.find(storage, globalId);
+        if (receipt == null) {
+            return null;
+        }
+        List<AgentCardVerifiedSigner> signers = new ArrayList<>();
+        for (AgentCardPublishReceipt.Signer signer : receipt.signers()) {
+            signers.add(AgentCardVerifiedSigner.builder().signer(signer.id()).keySet(signer.keySet())
+                    .kid(signer.kid()).algorithm(signer.algorithm()).build());
+        }
+        return AgentCardPublishVerification.builder()
+                .verifiedOn(new Date(receipt.verifiedOn()))
+                .groupId(receipt.groupId())
+                .artifactId(receipt.artifactId())
+                .version(receipt.version())
+                .globalId(receipt.globalId())
+                .contentSha256(receipt.contentSha256())
+                .signers(signers)
                 .build();
     }
 
     /**
      * Extracts the {@code id} of every entry in an Agent Card's {@code skills[]} array.
-     * Shared by {@link #convertToAgentSearchResult(SearchedArtifactDto, JsonNode, String)} and the AI Catalog /
+     * Shared by {@link #convertToAgentSearchResult(SearchedArtifactDto, JsonNode, String, Long)} and the AI Catalog /
      * ARD entry-building helpers below.
      */
     List<String> extractAgentCardSkillIds(JsonNode root) {
