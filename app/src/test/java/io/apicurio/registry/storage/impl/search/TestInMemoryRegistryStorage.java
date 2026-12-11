@@ -1066,4 +1066,14 @@ public class TestInMemoryRegistryStorage implements RegistryStorage {
             String groupId, String artifactId, int offset, int limit) {
         throw new UnsupportedOperationException();
     }
+
+    @Override
+    public void createVersionAttestation(long globalId, String type, String attestation) {
+        throw new UnsupportedOperationException();
+    }
+
+    @Override
+    public String getVersionAttestation(long globalId, String type) {
+        throw new UnsupportedOperationException();
+    }
 }

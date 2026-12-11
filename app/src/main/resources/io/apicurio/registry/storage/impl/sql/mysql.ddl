@@ -207,6 +207,14 @@ CREATE TABLE version_comments (
 ALTER TABLE version_comments ADD CONSTRAINT FK_version_comments_1 FOREIGN KEY (globalId) REFERENCES versions (globalId) ON DELETE CASCADE;
 CREATE INDEX IDX_version_comments_1 ON version_comments (owner);
 
+CREATE TABLE version_attestations (
+    globalId        BIGINT      NOT NULL,
+    attestationType VARCHAR(64) NOT NULL,
+    attestation     TEXT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+    PRIMARY KEY (globalId, attestationType)
+) DEFAULT CHARACTER SET ascii COLLATE ascii_general_ci;
+ALTER TABLE version_attestations ADD CONSTRAINT FK_version_attestations_1 FOREIGN KEY (globalId) REFERENCES versions (globalId) ON DELETE CASCADE;
+
 CREATE TABLE branches (
     groupId       VARCHAR(512) NOT NULL,
     artifactId    VARCHAR(512) NOT NULL,

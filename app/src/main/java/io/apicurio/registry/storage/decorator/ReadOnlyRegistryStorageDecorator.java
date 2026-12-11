@@ -237,6 +237,12 @@ public class ReadOnlyRegistryStorageDecorator extends RegistryStorageDecoratorBa
         delegate.insertContractAuditEntry(entry);
     }
 
+    public void createVersionAttestation(long globalId, String type, String attestation)
+            throws RegistryStorageException {
+        checkReadOnly();
+        delegate.createVersionAttestation(globalId, type, attestation);
+    }
+
     public void setGlobalContractRuleset(ContractRuleSetDto ruleset)
             throws RegistryStorageException {
         checkReadOnly();

@@ -631,6 +631,16 @@ public abstract class AbstractPollingRegistryStorage<MARKER extends SourceMarker
     }
 
     @Override
+    public void createVersionAttestation(long globalId, String type, String attestation) {
+        throw new RegistryStorageException("Version attestations are not supported in read-only storage");
+    }
+
+    @Override
+    public String getVersionAttestation(long globalId, String type) {
+        return proxy(storage -> storage.getVersionAttestation(globalId, type));
+    }
+
+    @Override
     public List<String> getArtifactVersions(String groupId, String artifactId) {
         return proxy(storage -> storage.getArtifactVersions(groupId, artifactId));
     }

@@ -41,6 +41,8 @@ public class SqlCleanupRepository {
 
             handle.createUpdate(sqlStatements.deleteAllVersionComments()).execute();
 
+            handle.createUpdate(sqlStatements.deleteAllVersionAttestations()).execute();
+
             handle.createUpdate(sqlStatements.deleteAllBranchVersions()).execute();
 
             handle.createUpdate(sqlStatements.deleteAllBranches()).execute();

@@ -348,6 +348,21 @@ public interface SqlStatements {
     public String deleteAllVersionComments();
 
     /**
+     * A statement to delete all attestations for all versions for all artifacts.
+     */
+    public String deleteAllVersionAttestations();
+
+    /**
+     * A statement to insert an attestation of a version.
+     */
+    public String insertVersionAttestation();
+
+    /**
+     * A statement to select the attestation of a version, by type.
+     */
+    public String selectVersionAttestation();
+
+    /**
      * A statement to delete all versions for all artifacts.
      */
     public String deleteAllVersions();

@@ -74,7 +74,8 @@ public class KafkaSqlMessageIndex {
                 CompareAndSetArtifactLabels4Message.class,
                 TransitionContractStatus6Message.class,
                 RecordUsageEvent1Message.class,
-                DeleteOldUsageEvents1Message.class);
+                DeleteOldUsageEvents1Message.class,
+                CreateVersionAttestation1Message.class);
     }
 
     public static Class<? extends KafkaSqlMessage> lookup(String name) {

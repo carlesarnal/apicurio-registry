@@ -104,6 +104,10 @@ ALTER TABLE version_comments ADD PRIMARY KEY (commentId);
 ALTER TABLE version_comments ADD CONSTRAINT FK_version_comments_1 FOREIGN KEY (globalId) REFERENCES versions(globalId) ON DELETE CASCADE;
 CREATE INDEX IDX_version_comments_1 ON version_comments(owner);
 
+CREATE TABLE version_attestations (globalId BIGINT NOT NULL, attestationType VARCHAR(64) NOT NULL, attestation TEXT NOT NULL);
+ALTER TABLE version_attestations ADD PRIMARY KEY (globalId, attestationType);
+ALTER TABLE version_attestations ADD CONSTRAINT FK_version_attestations_1 FOREIGN KEY (globalId) REFERENCES versions(globalId) ON DELETE CASCADE;
+
 -- This table is defined way down here because it has a FK to the artifacts table *and* the versions table
 CREATE TABLE branches (groupId VARCHAR(512) NOT NULL, artifactId VARCHAR(512) NOT NULL, branchId VARCHAR(256) NOT NULL, description VARCHAR(1024), systemDefined BOOLEAN NOT NULL, owner VARCHAR(256), createdOn TIMESTAMP WITHOUT TIME ZONE NOT NULL, modifiedBy VARCHAR(256), modifiedOn TIMESTAMP WITHOUT TIME ZONE NOT NULL);
 ALTER TABLE branches ADD PRIMARY KEY (groupId, artifactId, branchId);

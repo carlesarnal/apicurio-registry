@@ -1186,6 +1186,29 @@ public abstract class AbstractSqlRegistryStorage implements RegistryStorage {
     }
 
     @Override
+    public void createVersionAttestation(long globalId, String type, String attestation)
+            throws RegistryStorageException {
+        handles.withHandleNoException(handle -> {
+            // Never replaced: the first attestation of a type is the one that stands.
+            boolean exists = handle.createQuery(sqlStatements.selectVersionAttestation()).bind(0, globalId)
+                    .bind(1, type).mapTo(String.class).findOne().isPresent();
+            if (!exists) {
+                handle.createUpdate(sqlStatements.insertVersionAttestation()).bind(0, globalId).bind(1, type)
+                        .bind(2, attestation).execute();
+            }
+            return null;
+        });
+    }
+
+    @Override
+    public String getVersionAttestation(long globalId, String type) throws RegistryStorageException {
+        return handles.withHandleNoException(handle -> {
+            return handle.createQuery(sqlStatements.selectVersionAttestation()).bind(0, globalId).bind(1, type)
+                    .mapTo(String.class).findOne().orElse(null);
+        });
+    }
+
+    @Override
     public List<ContractRuleWithCoordinatesDto> getContractRulesByTag(String tag)
             throws RegistryStorageException {
         return contractRuleRepository.getContractRulesByTag(tag);

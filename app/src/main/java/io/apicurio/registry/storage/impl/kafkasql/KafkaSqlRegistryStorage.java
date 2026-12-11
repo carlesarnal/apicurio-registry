@@ -955,6 +955,19 @@ public class KafkaSqlRegistryStorage extends ReadOnlyDelegatingStorage implement
         return sqlStore.getContractAuditLog(groupId, artifactId, offset, limit);
     }
 
+    @Override
+    public void createVersionAttestation(long globalId, String type, String attestation)
+            throws RegistryStorageException {
+        var message = new CreateVersionAttestation1Message(globalId, type, attestation);
+        var uuid = blockOnResult(submitter.submitMessage(message));
+        coordinator.waitForResponse(uuid);
+    }
+
+    @Override
+    public String getVersionAttestation(long globalId, String type) throws RegistryStorageException {
+        return sqlStore.getVersionAttestation(globalId, type);
+    }
+
     /**
      * @see io.apicurio.registry.storage.RegistryStorage#deleteArtifactVersion(java.lang.String,
      *      java.lang.String, java.lang.String)

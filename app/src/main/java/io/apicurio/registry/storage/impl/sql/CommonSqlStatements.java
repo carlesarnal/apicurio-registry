@@ -544,6 +544,21 @@ public abstract class CommonSqlStatements implements SqlStatements {
     }
 
     @Override
+    public String deleteAllVersionAttestations() {
+        return "DELETE FROM version_attestations WHERE globalId IN (SELECT globalId FROM versions)";
+    }
+
+    @Override
+    public String insertVersionAttestation() {
+        return "INSERT INTO version_attestations (globalId, attestationType, attestation) VALUES (?, ?, ?)";
+    }
+
+    @Override
+    public String selectVersionAttestation() {
+        return "SELECT attestation FROM version_attestations WHERE globalId = ? AND attestationType = ?";
+    }
+
+    @Override
     public String deleteAllVersions() {
         return "DELETE FROM versions";
     }

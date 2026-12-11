@@ -573,6 +573,25 @@ public interface RegistryStorage extends DynamicConfigStorage {
             int offset, int limit) throws RegistryStorageException;
 
     /**
+     * Records an attestation the registry makes about a version when it writes it, for example the
+     * verification receipt of a signed Agent Card. Unlike labels and other metadata, attestations cannot be
+     * changed or deleted through any API: one is only removed with its version. A version has at most one
+     * attestation of each type; if it already has one of this type, it is kept and this call does nothing.
+     *
+     * @param globalId the global id of the version
+     * @param type the type of attestation, at most 64 characters, owned by the feature that records it
+     * @param attestation the attestation, typically JSON, opaque to the storage
+     */
+    void createVersionAttestation(long globalId, String type, String attestation) throws RegistryStorageException;
+
+    /**
+     * @param globalId the global id of the version
+     * @param type the type of attestation
+     * @return the attestation of this type recorded for the version, or {@code null} if there is none
+     */
+    String getVersionAttestation(long globalId, String type) throws RegistryStorageException;
+
+    /**
      * Atomically merges labels into an artifact: deletes all labels matching the prefix,
      * then inserts the provided labels. Other labels are untouched. Safe for concurrent use
      * across replicas because it never reads-then-writes the full label set.

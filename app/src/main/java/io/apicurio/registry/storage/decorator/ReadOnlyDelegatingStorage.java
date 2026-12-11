@@ -213,6 +213,17 @@ public abstract class ReadOnlyDelegatingStorage implements RegistryStorage {
     }
 
     @Override
+    public void createVersionAttestation(long globalId, String type, String attestation)
+            throws RegistryStorageException {
+        delegate.createVersionAttestation(globalId, type, attestation);
+    }
+
+    @Override
+    public String getVersionAttestation(long globalId, String type) throws RegistryStorageException {
+        return delegate.getVersionAttestation(globalId, type);
+    }
+
+    @Override
     public List<String> getArtifactVersions(String groupId, String artifactId)
             throws ArtifactNotFoundException, RegistryStorageException {
         return delegate.getArtifactVersions(groupId, artifactId);
