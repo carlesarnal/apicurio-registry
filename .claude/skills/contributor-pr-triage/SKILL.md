@@ -49,7 +49,11 @@ more loosely; say so and keep triage brief.
 
 Items 1–4 decide whether the PR proceeds at all; 5–8 are usually "changes requested".
 Look at the diff only as much as items 6–8 need: file list, test files, and a skim for the
-listed LLM tells.
+listed LLM tells. One exception is worth the extra minute: scan the diff for **changes to who
+may do what or to defaults** — new or changed `@Authorized` levels, role/owner checks, config
+`defaultValue`s, behaviour on shared resources such as the `default` group. Don't judge them;
+list them under *Suggested reviewer focus* so the reviewer can't miss them. A contributor
+rarely flags these, and they are the costliest thing to merge unnoticed.
 
 ## Output
 
