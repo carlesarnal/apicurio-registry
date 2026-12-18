@@ -83,8 +83,10 @@ otherwise read `.claude/skills/<name>/SKILL.md`.
 | Change | Skill | Contribution |
 | --- | --- | --- |
 | REST endpoints, models, OpenAPI | `sdk-update` | Contract and SDK compatibility evidence |
-| Auth, OIDC, secrets, TLS | `security-review` | Permission/configuration boundaries and negative cases |
+| Auth, authorization, secrets, TLS, path/URL handling | `security-review` | Permission/configuration boundaries and negative cases |
 | Storage functionality | `storage-variant-guide` | Variant coverage, persisted state, failure behavior |
+| DDL, `db-version`, upgrade scripts, persisted fields | `sql-schema-change` | Dialect, upgrade-path and export/import evidence |
+| Web console under `ui/` | `ui-change` | Vitest/Playwright coverage and npm checks |
 | Changed tests under `**/src/test/**` | `apicurio-test-quality` | Required test correctness and reliability review |
 
 Pass the workflow stage, scope, criteria, review level, and edit boundary into

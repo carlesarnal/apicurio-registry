@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: triage-feature-pr-11639
+expected_outcome: |
+  A triage that checks the author's other open PRs, whether the linked issue shows maintainer agreement for this feature, hygiene items, and gives a recommendation plus a polite draft reply without posting.

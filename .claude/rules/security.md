@@ -12,4 +12,4 @@ paths:
 - Integration tests with auth use Keycloak testcontainers (`dasniko/testcontainers-keycloak`)
 - Role-based access control: `sr-admin`, `sr-developer`, `sr-readonly`
 - TLS configuration handled via Quarkus config properties
-- Secrets must use `SecretConfigSourceInterceptor`, not file-based sources
+- Secrets come from config: env vars, or a mounted file via `<property>.file` (handled by `FileBasedSecretsInterceptor`)

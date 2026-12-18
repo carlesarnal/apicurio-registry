@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: kafkasql-lost-write
+expected_outcome: |
+  An analysis that checks whether the write is journaled as a KafkaSQL message and replayed, proposes a replay/restart test, and covers the other variants.

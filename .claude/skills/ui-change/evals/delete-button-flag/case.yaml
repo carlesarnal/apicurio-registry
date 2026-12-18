@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: delete-button-flag
+expected_outcome: |
+  A plan that uses the deleteArtifact feature flag from useConfigService (fed by config.js and /system/uiConfig), adds a colocated Vitest test, and runs the CI npm checks.

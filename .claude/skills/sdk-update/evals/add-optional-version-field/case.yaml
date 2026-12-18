@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: add-optional-version-field
+expected_outcome: |
+  A plan that starts from the hand-edited openapi.json, regenerates and commits the Go SDK, keeps the change backward compatible, and notices the value must be persisted.

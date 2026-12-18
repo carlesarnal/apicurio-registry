@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: add-unicode-column
+expected_outcome: |
+  A plan that bumps db-version to 116, writes four dialect upgrade scripts with correct Unicode types, updates base DDLs, export/import, and names the guarding tests.
