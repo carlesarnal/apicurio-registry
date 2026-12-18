@@ -36,7 +36,7 @@ Both paths must end in the same schema — that is what the tests below compare.
 Upgrade-script format (parsed by `J/DdlParser.java`): `--` comment lines, statements end
 with `;`, a line ending in `(` or `'` continues the statement. Start with the header
 `-- Upgrade Script from N-1 to N`. Copy the syntax of a recent script for the same kind
-of change rather than inventing it — e.g. upgrade 113 added a column:
+of change rather than inventing it — e.g. upgrade 109 added a column:
 `ALTER TABLE versions ADD COLUMN versionSortKey VARCHAR(512);` on PostgreSQL/MySQL/H2,
 `ALTER TABLE versions ADD versionSortKey NVARCHAR(512);` on SQL Server (no `COLUMN`).
 Where existing scripts guard creation (`CREATE SEQUENCE IF NOT EXISTS`, SQL Server
@@ -77,6 +77,9 @@ A column nobody reads or writes is half a feature. For a new persisted field or 
    map rows in `J/mappers/*Mapper`.
 2. **Storage API** — DTO in `storage/dto/` (Jackson-serializable: KafkaSQL journals it);
    new operations in `RegistryStorage`.
+   Decorators that rebuild DTOs field by field with a builder (e.g.
+   `FeatureLabelPreservingDecorator`, `CompatibilityGroupDecorator`) silently drop a new
+   field unless you add it there too — grep `storage/decorator/` for the DTO's `builder()`.
 3. **KafkaSQL** (writes only) — new `kafkasql/messages/<Op><argCount>Message` (Lombok,
    `dispatchTo(storage)`), register it in `kafkasql/serde/KafkaSqlMessageIndex`, override
    the write in `KafkaSqlRegistryStorage` (`submitter.submitMessage(...)` +

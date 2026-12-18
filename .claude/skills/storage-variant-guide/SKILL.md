@@ -40,6 +40,9 @@ labels. Storage events (`StorageEvent`) fire on writes.
 5. **Decorators** — anything that must happen for every variant (metrics, cache
    invalidation, search reindex, events) goes in a decorator, not in one implementation.
    Check whether existing caches/indexes need invalidating on your new write.
+   When you add a field to a DTO, grep `storage/decorator/` for that DTO's `builder()`:
+   decorators such as `FeatureLabelPreservingDecorator` copy DTOs field by field and drop
+   anything they don't name.
 6. **Export/import** — if the data should survive backup/restore or migration, it needs an
    `*Entity` in `utils/importexport`, export/import SQL and the importers (details in
    `sql-schema-change` §4.6).
